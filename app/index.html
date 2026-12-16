@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>개혁신학 설교 비평 Ollama Local AI V6.4.9</title>
+  <link rel="stylesheet" href="style.css?v=6.4.9">
+</head>
+<body>
+  <header>
+    <div>
+      <span class="badge">Ollama 로컬 전용</span>
+      <span class="badge">외부 API 비용 없음</span>
+      <span class="badge">직접 근거 검증</span>
+      <span class="badge">화자 관점 오독 방지</span>
+      <span class="badge">컴퓨터 용량 자동 최적화</span>
+      <span class="badge">즉시 설정</span>
+      <span class="badge" id="appVersion"></span>
+    </div>
+    <h1>개혁신학 설교 비평 Ollama Local AI</h1>
+    <p class="subtitle">설교문은 내 컴퓨터의 Ollama 모델로만 처리됩니다. 검증되지 않은 인용과 평가 불가 항목은 점수에서 제외합니다.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="inputSide">
+        <div class="card">
+          <h2>1. 실행 상태</h2>
+          <div id="ollamaStatus" class="status">확인 중...</div>
+          <p class="small">권장 모델: <b id="fallback"></b></p>
+          <div class="btnbar">
+            <button onclick="checkOllama()">Ollama 확인</button>
+            <button class="good" onclick="pullModel()">모델 설치·업데이트</button>
+            <button class="secondary" onclick="warmupModel()">모델 예열</button>
+            <button class="secondary" onclick="window.open('https://ollama.com/download/windows','_blank')">Ollama 다운로드</button>
+          </div>
+          <p class="small">설교 분석과 교리 자료 검색은 오프라인으로 작동합니다. 성경 자동 조회와 모델 설치에는 인터넷이 필요합니다.</p>
+        </div>
+
+        <div class="card">
+          <h2>2. 설교 정보</h2>
+          <div class="row">
+            <div><label for="title">설교 제목</label><input id="title" placeholder="예: 하나님의 교회로 부름 받은 성도"></div>
+            <div><label for="textRange">본문 범위</label><input id="textRange" placeholder="예: 고린도전서 1:1-9"></div>
+          </div>
+          <div class="row3">
+            <div><label for="audience">청중</label><select id="audience"><option>일반 성도</option><option>청소년</option><option>새가족/초신자</option><option>신학생/교역자</option><option>전도 대상자</option></select></div>
+            <div><label for="sermonType">설교 유형</label><select id="sermonType"><option>강해설교</option><option>주제설교</option><option>교리설교</option><option>전도설교</option><option>묵상/수련회</option></select></div>
+            <div><label for="textUsage">본문 사용 방식</label><select id="textUsage"><option>오늘 본문 중심</option><option>이전 본문/지난 본문을 이어서 사용</option><option>여러 본문 비교/연결</option><option>본문이 명확하지 않음</option></select></div>
+          </div>
+          <div class="passageControls"><label class="checkLine"><input id="autoPassage" type="checkbox" class="inlineCheck" checked> 범위로 개역개정 자동 조회</label><button id="loadPassageBtn" class="secondary" onclick="lookupPassage()">본문 불러오기</button></div>
+          <div id="passageStatus" class="small" role="status">범위를 입력하고 다른 칸으로 이동하거나 분석을 시작하면 본문을 불러옵니다.</div>
+          <a id="passageSource" href="https://www.bskorea.or.kr/bible/korbibReadpage.php" target="_blank" rel="noopener noreferrer" hidden>대한성서공회 원문 확인 ↗</a>
+          <label for="currentText">오늘 본문 내용</label>
+          <textarea id="currentText" placeholder="범위로 자동 조회하거나 본문을 직접 붙여 넣으세요. 직접 입력한 내용은 덮어쓰지 않습니다."></textarea>
+          <label for="previousRange">이전/지난 본문 범위 (선택)</label>
+          <input id="previousRange" placeholder="예: 고전 1:10-17">
+          <button class="secondary" onclick="lookupPreviousPassage()">이전 본문 불러오기</button>
+          <div id="previousPassageStatus" class="small" role="status">필요할 때만 입력하세요.</div>
+          <label for="previousText">이전/지난 본문 내용</label>
+          <textarea id="previousText" placeholder="필요할 때만 입력하세요. 미입력 자체는 감점하지 않습니다."></textarea>
+        </div>
+
+        <div class="card">
+          <h2>3. 설교 전문</h2>
+          <textarea id="sermon" class="sermon" placeholder="설교 전문을 여기에 붙여 넣으세요."></textarea>
+        </div>
+
+        <div class="card">
+          <h2>4. 분석 설정</h2>
+          <div class="row">
+            <div><label for="model">사용 모델</label><input id="model"></div>
+            <div><label for="analysisDepth">분석 깊이</label><select id="analysisDepth"><option value="auto" selected>자동 속도 균형 · 권장</option><option value="deep">정밀 · 통합 반대검증</option><option value="maximum">최대 · 통합 반대검증</option></select></div>
+          </div>
+          <div class="autoTuneOption">
+            <input id="autoTune" type="checkbox" checked>
+            <label for="autoTune">
+              <span>컴퓨터 용량 자동 최적화 (권장)</span>
+              <span>총 RAM·사용 가능 RAM·CPU·모델 크기·실측 속도·설교 길이 반영</span>
+            </label>
+          </div>
+          <div id="autoTuneSummary" class="status">자동 설정 계산 중...</div>
+          <div class="autoTuneOption"><input id="useDoctrine" type="checkbox" checked><label for="useDoctrine"><span>신앙고백 문서 근거로 교리 분석</span><span>웨스트민스터 표준문서 우선 · 실제 문서 발췌와 설교 발언 대조</span></label></div>
+          <div id="doctrineStatus" class="status">교리 참고자료 확인 중...</div>
+          <details><summary>교리 참고자료 목록과 적용 원칙</summary><div id="doctrineCatalog" class="small"></div></details>
+          <details>
+            <summary>고급 설정 보기</summary>
+            <div class="row3">
+              <div><label for="numCtx">Context</label><input id="numCtx" type="number" step="1024" readonly></div>
+              <div><label for="numPredict">통합 판정 최대 출력</label><input id="numPredict" type="number" step="50" readonly></div>
+              <div><label for="chunkSize">증거 조각 크기</label><input id="chunkSize" type="number" step="100" readonly></div>
+            </div>
+            <label><input id="auditReview" type="checkbox" class="inlineCheck" disabled> 독립 반대 검증 1회 추가 <span class="small">(수동 설정 전용·정밀/최대의 통합 반대검증과 별개로 시간이 더 걸림)</span></label>
+            <label><input type="checkbox" class="inlineCheck" checked disabled> 일관성 고정 <span class="small">(temperature=0 · seed 42 · 모델 다이제스트 포함 캐시)</span></label>
+            <div class="btnbar">
+              <button class="secondary" onclick="recalculateAutoTune(true)">컴퓨터 사양 새로 측정</button>
+              <button class="secondary" onclick="toggleManualSettings()">수동 설정 허용·잠금</button>
+              <button class="secondary" onclick="analyze()">현재 수동 설정으로 비평</button>
+            </div>
+          </details>
+          <div class="btnbar actionBar">
+            <button class="secondary" onclick="clearConsistencyCache()">동일 입력 확정 결과 초기화</button>
+            <button id="analyzeBtn" class="good" onclick="autoTuneAndAnalyze()">자동 설정 즉시 적용 · 비평 시작</button>
+            <button id="cancelBtn" class="danger" onclick="cancelAnalysis()">분석 중단</button>
+            <button class="warn" onclick="downloadMd()">Markdown 저장</button>
+            <button class="warn" onclick="downloadJson()">JSON 저장</button>
+            <button class="secondary" onclick="window.print()">인쇄/PDF</button>
+          </div>
+
+          <div class="progressPanel">
+            <div class="meter"><div id="bar"></div></div>
+            <div id="progressText" class="progressStage">대기 중</div>
+            <div class="progressStats">
+              <span id="progressCall">0 / 0 호출</span>
+              <span id="progressElapsed">경과 0초</span>
+              <span id="progressRemaining">예상 남음 계산 중</span>
+              <span id="progressSpeed">속도 측정 전</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <h2>입력 분석 범위</h2>
+          <div id="inputSummary" class="inputSummary"><span class="small">설교 전문을 입력하면 분석 범위를 계산합니다.</span></div>
+        </div>
+        <div class="card">
+          <h2>근거 우선 판정</h2>
+          <h1 id="scoreHeadline">-</h1>
+          <p id="metaLine" class="small">분석 전입니다.</p>
+          <div id="scoreGrid" class="scoreGrid"></div>
+        </div>
+        <div class="card">
+          <h2>시각화 요약</h2>
+          <div id="visualSummary" class="visualSummary"><div class="small">완료 후 점수와 평가 제외 항목을 함께 표시합니다.</div></div>
+        </div>
+        <div class="card">
+          <h2>개혁신학 설교 비평 최종 보고서</h2>
+          <div id="report" class="report">분석 결과가 여기에 표시됩니다.</div>
+        </div>
+        <div class="card noPrint">
+          <h2>분석 기록</h2>
+          <div class="btnbar"><button class="secondary" onclick="exportCsv()">CSV 내보내기</button><button class="danger" onclick="clearHistory()">기록 삭제</button></div>
+          <div id="history"></div>
+        </div>
+      </section>
+    </div>
+    <p class="footer">Reformed Sermon Critic · Ollama Local AI 통합판</p>
+  </main>
+  <script src="bible.js?v=6.4.9"></script>
+  <script src="app.js?v=6.4.9"></script>
+  <script src="references.js?v=6.4.9"></script>
+</body>
+</html>

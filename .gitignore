@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+.env*
+.venv/
+node_modules/
+*.zip
+reports/
+sermon-critic-*.json
+sermon-critic-*.md
